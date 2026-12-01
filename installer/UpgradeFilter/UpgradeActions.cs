@@ -105,24 +105,24 @@ public static class UpgradeActions
         if (!string.Equals(productCode, UpgradePropertyFilter.ConfirmedOrphanProductCode, StringComparison.OrdinalIgnoreCase))
             return ProductRegistration.Absent;
 
-        if (HasCurrentUserComponentClient(productCode, currentSid)) return ProductRegistration.Unknown;
+        if (HasCurrentUserComponentClient(productCode)) return ProductRegistration.Unknown;
         return ProductRegistration.Absent;
     }
 
-    private static bool HasCurrentUserComponentClient(string productCode, string currentSid)
+    private static bool HasCurrentUserComponentClient(string productCode)
     {
         foreach (uint context in new uint[] { 1, 2 })
         {
             var complete = false;
             for (uint index = 0; index < 100000; index++)
             {
-                var rc = MsiNative.EnumComponent(currentSid, context, index, out var componentCode);
+                var rc = MsiNative.EnumComponent(null, context, index, out var componentCode);
                 if (rc == MsiNative.ErrorNoMoreItems) { complete = true; break; }
                 if (rc != MsiNative.ErrorSuccess) throw new InvalidOperationException("MsiEnumComponentsEx failed with " + rc + " for installation context " + context + " at index " + index + ".");
 
                 for (uint clientIndex = 0; clientIndex < 128; clientIndex++)
                 {
-                    var clientRc = MsiNative.EnumClient(componentCode, currentSid, context, clientIndex, out var clientCode, out var clientContext, out var sid);
+                    var clientRc = MsiNative.EnumClient(componentCode, null, context, clientIndex, out var clientCode, out var clientContext, out var sid);
                     if (clientRc == MsiNative.ErrorNoMoreItems) break;
                     if (clientRc != MsiNative.ErrorSuccess) throw new InvalidOperationException("MsiEnumClientsEx failed with " + clientRc + ".");
                     if (!string.Equals(clientCode, productCode, StringComparison.OrdinalIgnoreCase)) continue;
@@ -197,7 +197,7 @@ internal static class MsiNative
         return rc;
     }
 
-    internal static uint EnumComponent(string sid, uint context, uint index, out string component)
+    internal static uint EnumComponent(string? sid, uint context, uint index, out string component)
     {
         using var s = NativeString.From(sid);
         using var code = NativeBuffer.Create(39);
@@ -210,7 +210,7 @@ internal static class MsiNative
         return rc;
     }
 
-    internal static uint EnumClient(string component, string sid, uint context, uint index,
+    internal static uint EnumClient(string component, string? sid, uint context, uint index,
         out string product, out uint installedContext, out string installedSid)
     {
         using var c = NativeString.From(component);
