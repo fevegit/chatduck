@@ -118,7 +118,7 @@ public static class UpgradeActions
             {
                 var rc = MsiNative.EnumComponent(currentSid, context, index, out var componentCode);
                 if (rc == MsiNative.ErrorNoMoreItems) { complete = true; break; }
-                if (rc != MsiNative.ErrorSuccess) throw new InvalidOperationException("MsiEnumComponentsEx failed with " + rc + ".");
+                if (rc != MsiNative.ErrorSuccess) throw new InvalidOperationException("MsiEnumComponentsEx failed with " + rc + " for installation context " + context + " at index " + index + ".");
 
                 for (uint clientIndex = 0; clientIndex < 128; clientIndex++)
                 {
