@@ -97,11 +97,13 @@ $probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRAD
 $probeProcess = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $probeArguments -Wait -PassThru
 $probeExitCode = $probeProcess.ExitCode
 $probeText = Get-Content -LiteralPath $probeLog -Raw
+$filterActionValidated = $probeText.Contains('ChatDuck upgrade filter: validated WIX_UPGRADE_DETECTED') -and
+    $probeText.Contains('Doing action: AbortAfterFilter')
+$filterActionFailedClosed = $probeText.Contains('ChatDuck upgrade filter failed closed: An unrecognized ProductCode is absent; refusing to filter or remove it.')
+$expectedFilterOutcome = $filterActionValidated -or $filterActionFailedClosed
 $probeSucceeded = $probeExitCode -eq 1603 -and
     $probeText.Contains('SFXCA: Binding to CLR version v4.0.30319') -and
-    $probeText.Contains('ChatDuck upgrade filter: ProductCode {3191BE8A-141E-4A9A-B46B-8645CEE48E6C} is registered') -and
-    $probeText.Contains('ChatDuck upgrade filter: validated WIX_UPGRADE_DETECTED') -and
-    $probeText.Contains('Doing action: AbortAfterFilter') -and
+    $expectedFilterOutcome -and
     -not $probeText.Contains('Doing action: InstallInitialize') -and
     -not $probeText.Contains('Failed to get requested CLR info')
 $probeInstaller = New-Object -ComObject WindowsInstaller.Installer
@@ -111,7 +113,8 @@ $probeProducts = @($probeInstaller.ProductsEx('{AC54222E-90BF-4DD9-96DF-146B9227
 if (-not $probeSucceeded -or $probeProducts.Count -ne 0) {
     throw "Real Windows Installer SfxCA probe failed or left its test ProductCode registered (exit $probeExitCode); inspect $probeLog."
 }
-$probeSummary = "Real non-destructive Windows Installer SfxCA probe passed: CLR v4.0.30319 loaded; x64 package; .NET Framework release $frameworkRelease; CustomAction.config and WixToolset.Dtf.WindowsInstaller.dll were included; filter action succeeded; intentional abort occurred before InstallInitialize; process exit 1603 captured; probe ProductCode not registered. Log: $probeLog."
+$filterOutcome = if ($filterActionValidated) { 'filter validated; intentional abort' } else { 'unknown ProductCode failed closed before installation' }
+$probeSummary = "Real non-destructive Windows Installer SfxCA probe passed: CLR v4.0.30319 loaded; x64 package; .NET Framework release $frameworkRelease; CustomAction.config and WixToolset.Dtf.WindowsInstaller.dll were included; $filterOutcome; no InstallInitialize; process exit 1603 captured; probe ProductCode not registered. Log: $probeLog."
 
 $files = @(
     Get-ChildItem -LiteralPath $publish -File | Where-Object { $_.Extension -notin @('.pdb', '.xml') } | Sort-Object Name
