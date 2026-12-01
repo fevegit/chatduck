@@ -29,8 +29,8 @@ $sourceRevision = (& git -C $root rev-parse --verify HEAD 2>$null).Trim()
 if ($LASTEXITCODE -ne 0 -or $sourceRevision -notmatch '^[0-9a-f]{40}$') { throw 'A Git commit hash is required for build metadata.' }
 
 if ($MsiOnly) {
-    if (-not (Test-Path -LiteralPath (Join-Path $publish 'ChatGPTAudioDuckingAgent.exe'))) { throw 'MSI-only build requires the verified existing 2.8.9 agent publish in out/.work.' }
-    if (-not (Test-Path -LiteralPath $outputScript)) { throw 'MSI-only build requires the existing 2.8.9 userscript in out/.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $publish 'ChatGPTAudioDuckingAgent.exe'))) { throw 'MSI-only build requires the verified existing 2.8.10 agent publish in out/.work.' }
+    if (-not (Test-Path -LiteralPath $outputScript)) { throw 'MSI-only build requires the existing 2.8.10 userscript in out/.' }
 } else {
     & (Join-Path $PSScriptRoot 'build-public.ps1') -RepositoryUrl $RepositoryUrl -Version $Version -OutputPath $outputScript
     if (-not (Test-Path -LiteralPath $outputScript)) { throw 'Userscript build failed.' }

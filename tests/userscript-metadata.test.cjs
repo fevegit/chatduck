@@ -7,7 +7,7 @@ test("ChatDuck release metadata scopes universal matches and keeps its token iso
   const root = path.join(__dirname, "..");
   const source = fs.readFileSync(path.join(root, "ChatGPT-Audio-Ducking.user.js"), "utf8");
   const header = source.slice(0, source.indexOf("// ==/UserScript=="));
-  assert.match(header, /@version\s+2\.8\.9/);
+  assert.match(header, /@version\s+2\.8\.10/);
   assert.match(header, /@name\s+ChatGPT Audio Ducking/);
   assert.match(header, /@name:en\s+ChatGPT Audio Ducking/);
   assert.match(header, /@name:es\s+Audio Ducking para ChatGPT/);
