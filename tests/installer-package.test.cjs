@@ -56,7 +56,7 @@ test("authoritative installer is per-user, transactional, and verifies the activ
   assert.match(program, /StopOwnedAgentForRollbackAsync/);
   assert.match(protocol, /RequestStatusAsync/);
   assert.match(protocol, /X-Audio-Ducking-Response-Signature/);
-  assert.match(project, /<Version>2\.8\.9<\/Version>/);
+  assert.match(project, /<Version>2\.8\.10<\/Version>/);
   assert.doesNotMatch(program, /DiscordMuteDuringDictation|DiscordDeafenDuringDictation|discordMute|discordDeafen/i);
   assert.equal(fs.existsSync(path.join(root, "agent", "DiscordVoiceAutomation.cs")), false);
   assert.match(report, /ICE38/);
@@ -86,7 +86,7 @@ test("consolidated package contains one MSI and userscript when built", (t) => {
   const artifacts = fs.readdirSync(out).filter((name) => /\.msi$|\.user\.js$/.test(name));
   assert.deepEqual(artifacts.sort(), ["ChatDuck-Windows-Agent-2.8.10-x64.msi", "ChatGPT-Audio-Ducking.user.js"].sort());
   const header = fs.readFileSync(script, "utf8").slice(0, 500);
-  assert.match(header, /@version\s+2\.8\.9/);
+  assert.match(header, /@version\s+2\.8\.10/);
   const database = fs.readFileSync(msi);
   assert.ok(database.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])));
   assert.ok(database.length > 1024 * 1024);
