@@ -80,11 +80,11 @@ test("MSI binary verification executes the extracted compiled executable with a 
 
 test("consolidated package contains one MSI and userscript when built", (t) => {
   const out = path.join(__dirname, "..", "out");
-  const msi = path.join(out, "ChatDuck-Windows-Agent-2.8.9-x64.msi");
+  const msi = path.join(out, "ChatDuck-Windows-Agent-2.8.10-x64.msi");
   const script = path.join(out, "ChatGPT-Audio-Ducking.user.js");
   if (!fs.existsSync(msi) || !fs.existsSync(script)) return t.skip("Package build not run in this checkout.");
   const artifacts = fs.readdirSync(out).filter((name) => /\.msi$|\.user\.js$/.test(name));
-  assert.deepEqual(artifacts.sort(), ["ChatDuck-Windows-Agent-2.8.9-x64.msi", "ChatGPT-Audio-Ducking.user.js"].sort());
+  assert.deepEqual(artifacts.sort(), ["ChatDuck-Windows-Agent-2.8.10-x64.msi", "ChatGPT-Audio-Ducking.user.js"].sort());
   const header = fs.readFileSync(script, "utf8").slice(0, 500);
   assert.match(header, /@version\s+2\.8\.9/);
   const database = fs.readFileSync(msi);
