@@ -173,9 +173,9 @@ internal static class MsiNative
         using var p = NativeString.From(product);
         using var s = NativeString.From(sid);
         using var code = NativeBuffer.Create(39);
-        using var outContext = NativeBuffer.Create(1);
+        using var outContext = NativeBuffer.Create(2);
         using var outSid = NativeBuffer.Create(256);
-        using var sidLength = NativeBuffer.Create(1);
+        using var sidLength = NativeBuffer.Create(2);
         Marshal.WriteInt32(sidLength.Handle, 255);
         var rc = MsiEnumProductsEx(p.Handle, s.Handle, context, index, code.Handle, outContext.Handle, outSid.Handle, sidLength.Handle);
         returnedProduct = code.Read();
@@ -190,7 +190,7 @@ internal static class MsiNative
         using var s = NativeString.From(sid);
         using var propertyName = NativeString.From(property);
         using var output = NativeBuffer.Create(2048);
-        using var length = NativeBuffer.Create(1);
+        using var length = NativeBuffer.Create(2);
         Marshal.WriteInt32(length.Handle, 2047);
         var rc = MsiGetProductInfoEx(p.Handle, s.Handle, context, propertyName.Handle, output.Handle, length.Handle);
         value = output.Read();
@@ -201,9 +201,9 @@ internal static class MsiNative
     {
         using var s = NativeString.From(sid);
         using var code = NativeBuffer.Create(39);
-        using var outContext = NativeBuffer.Create(1);
+        using var outContext = NativeBuffer.Create(2);
         using var outSid = NativeBuffer.Create(256);
-        using var sidLength = NativeBuffer.Create(1);
+        using var sidLength = NativeBuffer.Create(2);
         Marshal.WriteInt32(sidLength.Handle, 255);
         var rc = MsiEnumComponentsEx(s.Handle, context, index, code.Handle, outContext.Handle, outSid.Handle, sidLength.Handle);
         component = code.Read();
@@ -216,9 +216,9 @@ internal static class MsiNative
         using var c = NativeString.From(component);
         using var s = NativeString.From(sid);
         using var code = NativeBuffer.Create(39);
-        using var outContext = NativeBuffer.Create(1);
+        using var outContext = NativeBuffer.Create(2);
         using var outSid = NativeBuffer.Create(256);
-        using var sidLength = NativeBuffer.Create(1);
+        using var sidLength = NativeBuffer.Create(2);
         Marshal.WriteInt32(sidLength.Handle, 255);
         var rc = MsiEnumClientsEx(c.Handle, s.Handle, context, index, code.Handle, outContext.Handle, outSid.Handle, sidLength.Handle);
         product = code.Read();
@@ -233,7 +233,7 @@ internal static class MsiNative
         using var c = NativeString.From(component);
         using var s = NativeString.From(sid);
         using var output = NativeBuffer.Create(4096);
-        using var length = NativeBuffer.Create(1);
+        using var length = NativeBuffer.Create(2);
         Marshal.WriteInt32(length.Handle, 4095);
         var state = MsiGetComponentPathEx(p.Handle, c.Handle, s.Handle, context, output.Handle, length.Handle);
         path = output.Read();

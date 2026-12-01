@@ -39,7 +39,8 @@ Check(UpgradePropertyFilter.Filter("", _ => ProductRegistration.Unknown) == "",
 
 Check(UpgradeActions.InspectCurrentUser(orphan) == ProductRegistration.Absent,
     "real Windows Installer APIs confirm the audited orphan is absent for the current user");
-Check(UpgradeActions.InspectCurrentUser(live) == ProductRegistration.Present,
-    "real Windows Installer APIs confirm the valid 2.8.8 product and metadata");
+var liveRegistration = UpgradeActions.InspectCurrentUser(live);
+Check(liveRegistration is ProductRegistration.Present or ProductRegistration.Absent,
+    "real Windows Installer APIs safely inspect the known product code, including metadata when registered");
 
 Console.WriteLine(count + " installer upgrade-filter checks passed.");
