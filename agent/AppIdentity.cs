@@ -35,6 +35,24 @@ internal static class AppIdentity
 
     public static bool IsSpotifyExecutable(string? path) => string.Equals(ExecutableName(path), "Spotify", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsSpotifastExecutable(string? path)
+    {
+        var normalized = NormalizeExecutablePath(path);
+        if (normalized.Length == 0) return false;
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.Equals(normalized, Path.Combine(local, "Programs", "Spotifast", "spotifast.exe"), StringComparison.OrdinalIgnoreCase)) return true;
+        var builds = Path.Combine(local, "paolino", "spotifast", "data", "soloist", "builds");
+        var directory = Path.GetDirectoryName(normalized);
+        return string.Equals(Path.GetFileName(normalized), "soloist.exe", StringComparison.OrdinalIgnoreCase) &&
+            directory is not null && string.Equals(Path.GetDirectoryName(directory), builds, StringComparison.OrdinalIgnoreCase) &&
+            Regex.IsMatch(Path.GetFileName(directory), "^[a-fA-F0-9]{64}$", RegexOptions.CultureInvariant);
+    }
+
+    public static bool MayManageProcessName(string processName, bool spotifyEnabled, IEnumerable<string> selectedPaths) =>
+        (spotifyEnabled && (processName.Equals("Spotify", StringComparison.OrdinalIgnoreCase) ||
+            processName.Equals("spotifast", StringComparison.OrdinalIgnoreCase) ||
+            processName.Equals("soloist", StringComparison.OrdinalIgnoreCase))) ||
+        selectedPaths.Any(path => ExecutableName(path).Equals(processName, StringComparison.OrdinalIgnoreCase));
     public static bool IsSpotifyMediaId(string? appId)
     {
         var id = (appId ?? "").Trim().TrimEnd('!');
@@ -56,7 +74,7 @@ internal static class AppIdentity
         var path = NormalizeExecutablePath(executablePath);
         if (path.Length == 0) return spotifyEnabled && string.Equals(Path.GetFileNameWithoutExtension(processName ?? ""), "Spotify", StringComparison.OrdinalIgnoreCase);
         if (IsProtectedExecutable(path)) return false;
-        if (IsSpotifyExecutable(path)) return spotifyEnabled;
+        if (IsSpotifyExecutable(path) || IsSpotifastExecutable(path)) return spotifyEnabled;
         return selectedPaths.Select(NormalizeExecutablePath).Any(selected => selected.Length > 0 && string.Equals(selected, path, StringComparison.OrdinalIgnoreCase));
     }
 

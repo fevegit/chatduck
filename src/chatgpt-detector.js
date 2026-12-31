@@ -95,7 +95,7 @@
           this.intentTimer = 0;
           this.finish("dictation-not-started");
         }, 1200);
-        this.begin("dictation", "native-mic-click");
+        this.begin("dictation", "native-mic-click", event.timeStamp);
       }
       setTimeout(() => this.safeEvaluate("native-mic-click"), 0);
     }
@@ -160,11 +160,11 @@
       this.publish(ui);
     }
 
-    begin(kind, source) {
+    begin(kind, source, clickAt = null) {
       if (this.current || !this.getSettings().enabled) return;
       if (kind === "voice" && !this.getSettings().voiceMode) return;
       const id = `dictation-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-      this.current = { id, kind, startedAt: Date.now(), source };
+      this.current = { id, kind, startedAt: Date.now(), source, detectedAt: this.win.performance?.now?.() ?? Date.now(), clickAt };
       this.cancelStopTimer();
       this.onStart({ ...this.current });
       this.publish();

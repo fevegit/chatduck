@@ -39,6 +39,13 @@
         playingCount: Number(frame.playingCount) || 0,
         controlledCount: Number(frame.controlledCount) || 0, fallbackToPause: frame.fallbackToPause === true,
         webAudioMuteFallback: frame.webAudioMuteFallback === true,
+        lastBegin: frame.lastBegin && typeof frame.lastBegin === "object" ? {
+          clickToDetectionMs: percent(frame.lastBegin.clickToDetectionMs),
+          detectedToSendMs: percent(frame.lastBegin.detectedToSendMs),
+          roundTripMs: percent(frame.lastBegin.roundTripMs),
+          agentTiming: Object.fromEntries(["gateWaitMs", "priorRestoreMs", "wasapiEnumerationMs", "recoverySaveBeforeFadeMs",
+            "firstEffectiveVolumeChangeMs", "fadeOutDurationMs", "fadeOutCompleteFromRequestMs"].map(key => [key, percent(frame.lastBegin.agentTiming?.[key])]))
+        } : null,
         lastRestore: frame.lastRestore && typeof frame.lastRestore === "object" ? {
           restoredCount: Number(frame.lastRestore.restoredCount) || 0,
           verified: frame.lastRestore.verified === true,
@@ -72,7 +79,7 @@
           tabAudioState: frame.tabAudioState, fallbackDisabled: frame.fallbackDisabled,
           playingCount: frame.playingCount, controlledCount: frame.controlledCount,
           fallbackToPause: frame.fallbackToPause, webAudioMuteFallback: frame.webAudioMuteFallback,
-          lastRestore: frame.lastRestore, error: frame.error,
+          lastBegin: frame.lastBegin, lastRestore: frame.lastRestore, error: frame.error,
           players: frame.players.map(({ mediaType, action, playing, originalVolumePercent, targetVolumePercent, appliedVolumePercent, currentVolumePercent, transitionState, reason, manualOverride, fallbackUsed }) => ({ mediaType, action, playing, originalVolumePercent, targetVolumePercent, appliedVolumePercent, currentVolumePercent, transitionState, reason, manualOverride, fallbackUsed }))
         }))
       }, null, 2);

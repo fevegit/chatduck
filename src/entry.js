@@ -31,6 +31,7 @@
   let lastUrl = location.href;
   let restoringPending = false;
   let lastRestoreTrace = null;
+  let lastBeginTrace = null;
   let lastError = "";
   let menuCommandId = null;
   let menuLanguage = "";
@@ -119,6 +120,7 @@
       appliedVolumePercentRange: media.appliedVolumePercentRange,
       tabAudioFallback: tabAudioFallback?.status() || null,
       lastRestore: frameState().lastRestore || null,
+      lastBegin: lastBeginTrace,
       error: lastError
     };
   }
@@ -225,6 +227,7 @@
       tabAudioState,
       tabAudioFallback: tabAudioFallback?.status() || null,
       lastRestore: frameState().lastRestore || null,
+      lastBegin: lastBeginTrace,
       error: lastError
     };
   }
@@ -423,6 +426,9 @@
         ? { command, sessionId: values.sessionId || result.correlationId || "", roundTripMs, elapsedMs: result.durationMs ?? null, timing: result.timing || null }
         : agentState.lastControl;
       agentState = { ok: result.ok !== false, ...result, lastControl, error: result.error || "" };
+      if (command === "begin" && lastBeginTrace?.sessionId === values.sessionId) {
+        lastBeginTrace = { ...lastBeginTrace, roundTripMs, agentTiming: result.timing || null };
+      }
       if (command === "restore" && lastRestoreTrace?.sessionId === values.sessionId) {
         lastRestoreTrace = { ...lastRestoreTrace, agentRoundTripMs: roundTripMs, agentElapsedMs: result.durationMs ?? null };
       }
@@ -452,6 +458,9 @@
     GM_setValue("session", session);
     syncSessionTimers(session);
     if (isChatGPT || includeNative) {
+      if (isChatGPT && lastBeginTrace) {
+        lastBeginTrace = { ...lastBeginTrace, sessionId: session.id, detectedToSendMs: monotonicNow() - lastBeginTrace.detectedAt };
+      }
       pendingNativeBegin = nativeCommand("begin", { sessionId: session.id, settings: { ...settings } }).catch((error) => { addError(error); return null; });
     }
     publishStatus();
@@ -517,6 +526,11 @@
       win: window,
       getSettings: () => settings,
       onStart: (event) => {
+        lastBeginTrace = {
+          detectedAt: event.detectedAt,
+          clickToDetectionMs: Number.isFinite(event.clickAt) ? Math.max(0, event.detectedAt - event.clickAt) : null,
+          source: event.source
+        };
         chatState = { recognized: true, active: true, kind: event.kind, source: event.source };
         startGlobalSession(event.kind, event.id).catch(addError);
         publishStatus();

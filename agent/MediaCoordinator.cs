@@ -481,7 +481,7 @@ internal sealed class MediaCoordinator
         var enumerationStarted = Stopwatch.GetTimestamp();
         var candidates = EnumerateActiveVolumeSessions(active.Settings, failedApps).ToArray();
         active.WasapiEnumerationMs += Stopwatch.GetElapsedTime(enumerationStarted).TotalMilliseconds;
-        foreach (var candidate in candidates)
+        async Task DuckCandidateAsync(VolumeCandidate candidate)
         {
             var original = 0f;
             var volumeRead = false;
@@ -492,20 +492,20 @@ internal sealed class MediaCoordinator
                 if (pausedAppKeys.Contains(appKey))
                 {
                     candidate.Dispose();
-                    continue;
+                    return;
                 }
                 var playerSettings = ResolveForProcess(active.Settings, candidate.ExecutablePath, candidate.ProcessName);
                 if (playerSettings.Mode != "duck")
                 {
                     candidate.Dispose();
-                    continue;
+                    return;
                 }
                 original = candidate.Volume.Volume;
                 volumeRead = true;
                 if (original <= 0.001f)
                 {
                     candidate.Dispose();
-                    continue;
+                    return;
                 }
                 var applied = VolumeMath.Apply(original, playerSettings.TargetVolumePercent);
                 tracked = new TrackedVolumeSession(candidate.Control, candidate.Volume, candidate.SessionKey, candidate.ProcessName, candidate.ExecutablePath, original, original, playerSettings);
@@ -519,22 +519,26 @@ internal sealed class MediaCoordinator
                 var saveStarted = Stopwatch.GetTimestamp();
                 SavePendingLocked();
                 if (active.FirstEffectiveVolumeChangeAt is null) active.RecoverySaveBeforeFadeMs += Stopwatch.GetElapsedTime(saveStarted).TotalMilliseconds;
+                var fadeStarted = Stopwatch.GetTimestamp();
                 await FadeVolumeAsync(tracked, applied, playerSettings.FadeOutMs, immediate: false, diagnostics: active, fadeOut: true);
+                var fadeMs = Stopwatch.GetElapsedTime(fadeStarted).TotalMilliseconds;
                 var actual = tracked.Volume.Volume;
                 if (!float.IsFinite(actual) || Math.Abs(actual - applied) > 0.015f) throw new InvalidOperationException("El control de sesión no aceptó el volumen solicitado.");
                 tracked.AppliedVolume = actual;
                 tracked.Attenuated = actual < tracked.OriginalVolume - 0.005f;
+                _log($"WASAPI duck process={candidate.ProcessName} enumerationMs={active.WasapiEnumerationMs:F1} fadeMs={fadeMs:F1} requestToTargetMs={Stopwatch.GetElapsedTime(active.RequestReceivedAt).TotalMilliseconds:F1} target={applied:F3}");
                 SavePendingLocked();
             }
             catch (Exception error)
             {
                 try { if (original > 0f) candidate.Volume.Volume = original; } catch { }
-                if (!volumeRead || original > 0.001f) failedApps.Add(ProcessIdentityKey(candidate.ExecutablePath, candidate.ProcessName));
+                if (!volumeRead || original > 0.001f) lock (failedApps) failedApps.Add(ProcessIdentityKey(candidate.ExecutablePath, candidate.ProcessName));
                 if (tracked is not null) { UntrackVolume(active, tracked); tracked.Dispose(); }
                 candidate.Dispose();
                 RecordError($"Ducking de {candidate.ProcessName}: {error.GetType().Name}");
             }
         }
+        await Task.WhenAll(candidates.Select(DuckCandidateAsync));
         return failedApps;
     }
 
@@ -561,6 +565,11 @@ internal sealed class MediaCoordinator
                             if (control.State != AudioSessionState.AudioSessionStateActive || control.IsSystemSoundsSession) { control.Dispose(); continue; }
                             var processId = control.GetProcessID;
                             if (processId == 0) { control.Dispose(); continue; }
+                            using (var process = Process.GetProcessById((int)processId))
+                                processName = process.ProcessName;
+                            if (!AppIdentity.MayManageProcessName(processName, settings.SpotifyDesktop,
+                                settings.WindowsApps.Where(app => app.Enabled).Select(app => app.Path)))
+                            { control.Dispose(); continue; }
                             string executablePath;
                             try { (processName, executablePath) = ReadProcessIdentity(processId); }
                             catch { control.Dispose(); continue; }
@@ -611,7 +620,7 @@ internal sealed class MediaCoordinator
 
     private static AgentSettings ResolveForProcess(AgentSettings settings, string executablePath, string processName)
     {
-        if (AppIdentity.IsSpotifyExecutable(executablePath) || string.Equals(processName, "Spotify", StringComparison.OrdinalIgnoreCase))
+        if (AppIdentity.IsSpotifyExecutable(executablePath) || AppIdentity.IsSpotifastExecutable(executablePath) || string.Equals(processName, "Spotify", StringComparison.OrdinalIgnoreCase))
             return settings.ForPlayerRule("spotifyDesktop");
         var path = AppIdentity.NormalizeExecutablePath(executablePath);
         return path.Length > 0 ? settings.ForPlayerRule($"app:{path.ToLowerInvariant()}") : settings;
@@ -635,7 +644,7 @@ internal sealed class MediaCoordinator
 
     private static string ProcessIdentityKey(string executablePath, string processName)
     {
-        if (AppIdentity.IsSpotifyExecutable(executablePath) || string.Equals(processName, "Spotify", StringComparison.OrdinalIgnoreCase)) return "spotify";
+        if (AppIdentity.IsSpotifyExecutable(executablePath) || AppIdentity.IsSpotifastExecutable(executablePath) || string.Equals(processName, "Spotify", StringComparison.OrdinalIgnoreCase)) return "spotify";
         var path = AppIdentity.NormalizeExecutablePath(executablePath);
         return path.Length == 0 ? "" : $"path:{path.ToLowerInvariant()}";
     }
@@ -729,7 +738,11 @@ internal sealed class MediaCoordinator
         var restoredMedia = mediaResults.Count(result => result.Restored);
         var restored = restoredMedia;
         var keepPending = mediaResults.Any(result => result.NeedsRecovery);
-        foreach (var item in VolumeSnapshot(active))
+        var volumeResults = await Task.WhenAll(VolumeSnapshot(active).Select(RestoreVolumeAsync));
+        restored += volumeResults.Count(result => result.Restored);
+        keepPending |= volumeResults.Any(result => result.NeedsRecovery);
+
+        async Task<(bool Restored, bool NeedsRecovery)> RestoreVolumeAsync(TrackedVolumeSession item)
         {
             try
             {
@@ -738,17 +751,17 @@ internal sealed class MediaCoordinator
                 if (relatedMedia is not null && !await IsPlaybackStateAsync(relatedMedia.AppId, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing))
                 {
                     item.AppliedVolume = current;
-                    keepPending = true;
                     _log($"volumen de {item.ProcessName} sigue en silencio hasta confirmar Playing.");
-                    continue;
+                    return (false, true);
                 }
                 if (Math.Abs(current - item.AppliedVolume) < 0.015f)
                 {
                     if (await FadeVolumeAsync(item, item.OriginalVolume, immediateVolumeRestore ? 0 : item.Settings.FadeInMs,
-                        immediate: immediateVolumeRestore, restoring: true, diagnostics: active)) restored++;
+                        immediate: immediateVolumeRestore, restoring: true, diagnostics: active)) return (true, false);
                 }
+                return (false, false);
             }
-            catch (Exception error) { keepPending = true; RecordError($"Restaurar {item.ProcessName}: {error.GetType().Name}"); }
+            catch (Exception error) { RecordError($"Restaurar {item.ProcessName}: {error.GetType().Name}"); return (false, true); }
             finally { item.Dispose(); }
         }
         if (keepPending) _lastRestoreDurable = SavePendingLocked();
@@ -844,11 +857,14 @@ internal sealed class MediaCoordinator
             item.Attenuated = item.AppliedVolume < item.OriginalVolume - 0.005f;
             if (fadeOut && diagnostics is not null)
             {
-                diagnostics.FadeOutWriteCount++;
-                diagnostics.MaxFadeOutStep = Math.Max(diagnostics.MaxFadeOutStep, Math.Abs(target - start));
-                RecordFirstEffectiveChange(diagnostics, start, item.Volume.Volume);
-                diagnostics.FadeOutCompletedAt = Stopwatch.GetTimestamp();
-                diagnostics.FadeOutDurationMs = Stopwatch.GetElapsedTime(fadeStarted, diagnostics.FadeOutCompletedAt.Value).TotalMilliseconds;
+                lock (diagnostics)
+                {
+                    diagnostics.FadeOutWriteCount++;
+                    diagnostics.MaxFadeOutStep = Math.Max(diagnostics.MaxFadeOutStep, Math.Abs(target - start));
+                    RecordFirstEffectiveChange(diagnostics, start, item.Volume.Volume);
+                    diagnostics.FadeOutCompletedAt = Stopwatch.GetTimestamp();
+                    diagnostics.FadeOutDurationMs = Stopwatch.GetElapsedTime(fadeStarted, diagnostics.FadeOutCompletedAt.Value).TotalMilliseconds;
+                }
             }
             SavePendingLocked();
             return true;
@@ -857,6 +873,7 @@ internal sealed class MediaCoordinator
         var started = Stopwatch.GetTimestamp();
         var lastSave = started;
         var hasWritten = false;
+        var firstWriteLogged = false;
         while (true)
         {
             var current = hasWritten ? item.Volume.Volume : start;
@@ -891,14 +908,22 @@ internal sealed class MediaCoordinator
             item.Attenuated = value < item.OriginalVolume - 0.005f;
             if (fadeOut && diagnostics is not null)
             {
-                diagnostics.FadeOutWriteCount++;
-                diagnostics.MaxFadeOutStep = Math.Max(diagnostics.MaxFadeOutStep, step);
-                if (diagnostics.FirstEffectiveVolumeChangeAt is null) RecordFirstEffectiveChange(diagnostics, start, item.Volume.Volume);
-                if (progress >= 1d)
+                lock (diagnostics)
                 {
-                    diagnostics.FadeOutCompletedAt = Stopwatch.GetTimestamp();
-                    diagnostics.FadeOutDurationMs = Stopwatch.GetElapsedTime(fadeStarted, diagnostics.FadeOutCompletedAt.Value).TotalMilliseconds;
+                    diagnostics.FadeOutWriteCount++;
+                    diagnostics.MaxFadeOutStep = Math.Max(diagnostics.MaxFadeOutStep, step);
+                    if (diagnostics.FirstEffectiveVolumeChangeAt is null) RecordFirstEffectiveChange(diagnostics, start, item.Volume.Volume);
+                    if (progress >= 1d)
+                    {
+                        diagnostics.FadeOutCompletedAt = Stopwatch.GetTimestamp();
+                        diagnostics.FadeOutDurationMs = Stopwatch.GetElapsedTime(fadeStarted, diagnostics.FadeOutCompletedAt.Value).TotalMilliseconds;
+                    }
                 }
+            }
+            if (fadeOut && diagnostics is not null && !firstWriteLogged && Math.Abs(value - start) >= 0.0001f)
+            {
+                firstWriteLogged = true;
+                _log($"WASAPI first-write process={item.ProcessName} requestToWriteMs={Stopwatch.GetElapsedTime(diagnostics.RequestReceivedAt).TotalMilliseconds:F1}");
             }
             lastWritten = value;
             hasWritten = true;

@@ -35,6 +35,17 @@ Check(AppIdentity.ShouldManageMediaId("Player.Package_abcd!Player", false, ["Pla
 Check(!AppIdentity.ShouldManageMediaId("Player.Package_abcd!PlayerHelper", false, ["Player.Package_abcd!Player"]), "does not partially match media app ids");
 Check(AppIdentity.MediaIdMatchesExecutable("player.exe", playerPath), "matches an exact media id to its executable");
 
+var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+var spotifast = Path.Combine(local, "Programs", "Spotifast", "spotifast.exe");
+var soloist = Path.Combine(local, "paolino", "spotifast", "data", "soloist", "builds", new string('a', 64), "soloist.exe");
+Check(AppIdentity.ShouldManageProcess(spotifast, true, []), "selects Spotifast with desktop music enabled");
+Check(AppIdentity.ShouldManageProcess(soloist, true, []), "selects Spotifast Soloist with desktop music enabled");
+Check(!AppIdentity.ShouldManageProcess(soloist, false, []), "respects disabled desktop music for Soloist");
+Check(!AppIdentity.ShouldManageProcess(@"C:\Other\soloist.exe", true, []), "does not select unrelated Soloist");
+Check(!AppIdentity.ShouldManageProcess(@"C:\Other\spotifast.exe", true, []), "does not select unrelated Spotifast");
+Check(!AppIdentity.MayManageProcessName("ROB RUN", true, []), "skips unrelated processes before expensive path lookup");
+Check(AppIdentity.MayManageProcessName("soloist", true, []), "checks Soloist path when desktop music is enabled");
+Check(AppIdentity.MayManageProcessName("player", false, [playerPath]), "checks explicitly selected player paths");
 var plexPath = @"C:\Program Files\Plex\Plex\Plex.exe";
 Check(!AppIdentity.ShouldManageProcess(plexPath, false, []), "does not control Plex before explicit selection");
 Check(AppIdentity.ShouldManageProcess(plexPath, false, [plexPath]), "selects only the exact Plex executable");
