@@ -18,6 +18,7 @@ test("integrated ChatGPT dictation event ducks unknown-site HTML media and resto
   const listeners = [];
   let listenerId = 0;
   const observers = new Map();
+  const intervals = new Map();
   const media = new EventTarget();
   Object.assign(media, {
     tagName: "AUDIO", paused: false, ended: false, readyState: 4,
@@ -69,7 +70,12 @@ test("integrated ChatGPT dictation event ducks unknown-site HTML media and resto
       GM_registerMenuCommand() { return 1; }, GM_unregisterMenuCommand() {},
       GM_info: { script: { version: "2.8.0-alpha.3" } },
       setTimeout, clearTimeout,
-      setInterval: () => 0, clearInterval() {},
+      setInterval(callback, delay) {
+        const id = { callback, delay };
+        if (!intervals.has(id)) intervals.set(id, id);
+        return id;
+      },
+      clearInterval(id) { intervals.delete(id); },
       URL, URLSearchParams, TextEncoder, Uint8Array, crypto: webcrypto, performance,
       MutationObserver: class {
         constructor(callback) { this.callback = callback; (observers.get(id) || observers.set(id, []).get(id)).push(this); }
@@ -91,8 +97,10 @@ test("integrated ChatGPT dictation event ducks unknown-site HTML media and resto
 
   const site = makeContext("site-tab", "https://arbitrary-player.invalid/watch/7");
   const chat = makeContext("chat-tab", "https://chatgpt.com/", true);
+  const secondChat = makeContext("second-chat-tab", "https://chatgpt.com/c/other", true);
   await new Promise((resolve) => setTimeout(resolve, 25));
   assert.ok(observers.get("chat-tab"), JSON.stringify({ errors: values.get("errors"), tabs: [...tabs] }));
+  assert.equal(intervals.size, 0, "idle tabs must not poll");
   const chatObserver = observers.get("chat-tab")[0];
   microphone.setAttribute("aria-label", "Stop dictation");
   chatObserver.callback([{ type: "attributes", target: microphone, addedNodes: [], removedNodes: [] }]);
@@ -101,9 +109,15 @@ test("integrated ChatGPT dictation event ducks unknown-site HTML media and resto
   assert.equal(volume, 0.1, JSON.stringify({ session: values.get("session"), errors: values.get("errors"), tabs: [...tabs] }));
   const siteFrame = Object.values(tabs.get("site-tab").audioDucking.frames)[0];
   assert.equal(values.get("session").phase, "active");
+  assert.deepEqual([...intervals.values()].map((timer) => timer.delay), [10000], "only the dictation owner sends heartbeats");
   assert.equal(siteFrame.duckedCount, 1);
 
+  const secondObserver = observers.get("second-chat-tab")[0];
+  secondObserver.callback([{ type: "attributes", target: microphone, addedNodes: [], removedNodes: [] }]);
   microphone.setAttribute("aria-label", "Dictate");
+  secondObserver.callback([{ type: "attributes", target: microphone, addedNodes: [], removedNodes: [] }]);
+  await new Promise((resolve) => setTimeout(resolve, STOP_CONFIRMATION_MS + 40));
+  assert.equal(values.get("session").phase, "active", "another tab must not restore the owner's session");
   chatObserver.callback([{ type: "attributes", target: microphone, addedNodes: [], removedNodes: [] }]);
   await new Promise((resolve) => setTimeout(resolve, STOP_CONFIRMATION_MS + 40));
   assert.equal(media.paused, false);
@@ -112,4 +126,5 @@ test("integrated ChatGPT dictation event ducks unknown-site HTML media and resto
   assert.equal(restored.lastRestore.verified, true);
   assert.equal(restored.lastRestore.restoredCount, 1);
   assert.deepEqual(restored.pendingActions, []);
+  assert.equal(intervals.size, 0, "restoring must stop the heartbeat");
 });

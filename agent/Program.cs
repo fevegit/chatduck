@@ -523,14 +523,13 @@ internal sealed class LocalControlServer : IDisposable
 
     private object GetStatus()
     {
-        var status = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(_media.GetStatus(), Program.JsonOptions));
-        foreach (var item in doc.RootElement.EnumerateObject()) status[item.Name] = item.Value.Clone();
+        var status = _media.GetStatus();
         status["autostartEnabled"] = !_experimental && AgentStartup.IsEnabled();
         status["agentVersion"] = typeof(Program).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         status["agentSourceRevision"] = Program.GetSourceRevision();
         status["agentPid"] = Environment.ProcessId;
-        status["agentSessionId"] = Process.GetCurrentProcess().SessionId;
+        using var process = Process.GetCurrentProcess();
+        status["agentSessionId"] = process.SessionId;
         status["agentExecutablePath"] = Environment.ProcessPath;
         status["agentFileVersion"] = typeof(Program).Assembly.GetCustomAttribute<System.Reflection.AssemblyFileVersionAttribute>()?.Version ?? "unknown";
         using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent())

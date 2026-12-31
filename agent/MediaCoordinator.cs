@@ -13,17 +13,17 @@ internal sealed class MediaCoordinator
     private static readonly TimeSpan RecoveryWindow = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan HeartbeatTimeout = TimeSpan.FromMinutes(2.5);
     private const int MinimumPauseWasapiFadeMs = 500;
-    private const int MinimumDuckingWasapiFadeMs = 250;
     private const int WasapiFadeUpdateIntervalMs = 8;
     private const int PauseSilenceHoldMs = 50;
     private const float ZeroVolumeTolerance = 0.001f;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SemaphoreSlim _monitorWake = new(0, 1);
     private readonly object _volumeSync = new();
     private readonly object _pendingFileSync = new();
     private readonly string _statePath;
     private readonly Action<string> _log;
     private readonly List<string> _errors = [];
-    private ActiveControlSession? _active;
+    private volatile ActiveControlSession? _active;
     private long _lastHeartbeatUtcTicks;
     private long _pendingRevision;
     private bool _lastRestoreDurable = true;
@@ -58,6 +58,7 @@ internal sealed class MediaCoordinator
                 PriorRestoreMs = priorRestoreMs
             };
             _active = active;
+            if (_monitorWake.CurrentCount == 0) _monitorWake.Release();
             Interlocked.Exchange(ref _lastHeartbeatUtcTicks, DateTime.UtcNow.Ticks);
 
             var pausedAppKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -231,7 +232,7 @@ internal sealed class MediaCoordinator
         }
     }
 
-    public object GetStatus()
+    public Dictionary<string, object?> GetStatus()
     {
         _gate.Wait();
         try { return StatusLocked(); }
@@ -252,7 +253,7 @@ internal sealed class MediaCoordinator
         return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
     }
 
-    private object StatusLocked(double? durationMs = null, string? correlationId = null, object? timing = null)
+    private Dictionary<string, object?> StatusLocked(double? durationMs = null, string? correlationId = null, object? timing = null)
     {
         var paused = _active?.Media.Count ?? 0;
         var activeVolumes = _active is null ? [] : VolumeSnapshot(_active);
@@ -265,24 +266,24 @@ internal sealed class MediaCoordinator
             apps.AddRange(_active.Media.Select(item => new { app = item.AppId, method = item.FallbackUsed ? "pausa (alternativa)" : "pausa", manualOverride = item.ManualOverride }));
             apps.AddRange(activeVolumes.Select(item => new { app = item.ProcessName, method = item.Attenuated ? "ducking" : "sin cambio (ya bajo)", manualOverride = item.ManualOverride }));
         }
-        return new
+        return new Dictionary<string, object?>
         {
-            ok = true,
-            running = true,
-            sessionActive = _active is not null,
-            sessionId = _active?.SessionId,
-            mediaSessions = paused + ducked + unchanged,
-            pausedSessions = paused,
-            duckedSessions = ducked,
-            unchangedSessions = unchanged,
-            fallbackPausedSessions = _active?.Media.Count(item => item.FallbackUsed) ?? 0,
-            unsupportedSessions = _active?.UnsupportedCount ?? 0,
-            appliedVolumePercentRange = levels.Length == 0 ? null : new[] { (int)MathF.Round(levels.Min() * 100), (int)MathF.Round(levels.Max() * 100) },
-            durationMs,
-            correlationId,
-            timing,
-            apps,
-            errors = GetErrors()
+            ["ok"] = true,
+            ["running"] = true,
+            ["sessionActive"] = _active is not null,
+            ["sessionId"] = _active?.SessionId,
+            ["mediaSessions"] = paused + ducked + unchanged,
+            ["pausedSessions"] = paused,
+            ["duckedSessions"] = ducked,
+            ["unchangedSessions"] = unchanged,
+            ["fallbackPausedSessions"] = _active?.Media.Count(item => item.FallbackUsed) ?? 0,
+            ["unsupportedSessions"] = _active?.UnsupportedCount ?? 0,
+            ["appliedVolumePercentRange"] = levels.Length == 0 ? null : new[] { (int)MathF.Round(levels.Min() * 100), (int)MathF.Round(levels.Max() * 100) },
+            ["durationMs"] = durationMs,
+            ["correlationId"] = correlationId,
+            ["timing"] = timing,
+            ["apps"] = apps,
+            ["errors"] = GetErrors()
         };
     }
 
@@ -829,10 +830,8 @@ internal sealed class MediaCoordinator
     {
         if (!immediate && durationMs > 0)
         {
-            var minimum = item.Settings.Mode == "pause" && !item.PauseAsDucking
-                ? MinimumPauseWasapiFadeMs
-                : MinimumDuckingWasapiFadeMs;
-            durationMs = Math.Max(durationMs, minimum);
+            if (item.Settings.Mode == "pause" && !item.PauseAsDucking)
+                durationMs = Math.Max(durationMs, MinimumPauseWasapiFadeMs);
         }
         target = Math.Clamp(float.IsFinite(target) ? target : item.OriginalVolume, 0f, 1f);
         var start = item.Volume.Volume;
@@ -984,12 +983,9 @@ internal sealed class MediaCoordinator
     {
         while (true)
         {
-            await Task.Delay(500);
-            if (_active is null)
-            {
-                continue;
-            }
-            if (!await _gate.WaitAsync(0)) continue;
+            if (_active is null) await _monitorWake.WaitAsync();
+            else await Task.Delay(500);
+            if (_active is null || !await _gate.WaitAsync(0)) continue;
             try
             {
                 var active = _active;

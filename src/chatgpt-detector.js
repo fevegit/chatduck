@@ -19,10 +19,13 @@
       this.onError = onError;
       this.current = null;
       this.stopTimer = 0;
+      this.intentTimer = 0;
       this.stopObservedAt = 0;
       this.observer = null;
       this.removers = [];
       this.suppressed = false;
+      this.lastPublished = "";
+      this.relevantButtons = new WeakSet();
     }
 
     start() {
@@ -58,7 +61,16 @@
         const element = node.nodeType === 1 ? node : node.parentElement;
         return Boolean(element?.matches?.("button,[role='button']") || element?.closest?.("button,[role='button']"));
       };
-      if (record.type !== "childList") return isButton(record.target);
+      if (record.type !== "childList") {
+        if (!isButton(record.target)) return false;
+        const element = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        const button = element?.closest?.("button,[role='button']") || element;
+        if (!button?.getAttribute || this.relevantButtons.has(button)) return true;
+        const label = this.buttonLabel(button);
+        if (!VOICE_ACTIVE.test(label) && !RECORDING_ACTIVE.test(label) && !DICTATION_CONTROL.test(label)) return false;
+        this.relevantButtons.add(button);
+        return true;
+      }
       if (isButton(record.target)) return true;
       return [...record.addedNodes, ...record.removedNodes].some((node) => {
         if (isButton(node)) return true;
@@ -78,12 +90,22 @@
       if (!button) return;
       const label = this.buttonLabel(button);
       if (!DICTATION_CONTROL.test(label) || VOICE_ACTIVE.test(label) || this.isRecordingButton(button, label)) return;
+      if (!this.current && !this.suppressed && this.getSettings().enabled) {
+        this.intentTimer = setTimeout(() => {
+          this.intentTimer = 0;
+          this.finish("dictation-not-started");
+        }, 1200);
+        this.begin("dictation", "native-mic-click");
+      }
       setTimeout(() => this.safeEvaluate("native-mic-click"), 0);
     }
 
     visibleButtons() {
       return [...this.doc.querySelectorAll("button,[role='button']")].filter((button) => {
         if (button.hidden || button.getAttribute("aria-hidden") === "true") return false;
+        const label = this.buttonLabel(button);
+        if (!VOICE_ACTIVE.test(label) && !RECORDING_ACTIVE.test(label) && !DICTATION_CONTROL.test(label)) return false;
+        this.relevantButtons.add(button);
         const rect = button.getBoundingClientRect?.();
         return !rect || (rect.width > 0 && rect.height > 0);
       });
@@ -112,6 +134,10 @@
     evaluate(reason) {
       const ui = this.uiState();
       const settings = this.getSettings();
+      if (ui.recordingActive || ui.voiceActive) {
+        clearTimeout(this.intentTimer);
+        this.intentTimer = 0;
+      }
       if (this.suppressed) {
         if (!ui.recordingActive && !ui.voiceActive) this.suppressed = false;
         else { this.publish(ui); return; }
@@ -130,7 +156,7 @@
         this.cancelStopTimer();
         return;
       }
-      if (this.current) this.scheduleStop("recording-control-ended");
+      if (this.current && !this.intentTimer) this.scheduleStop("recording-control-ended");
       this.publish(ui);
     }
 
@@ -161,6 +187,8 @@
     cancelStopTimer() { clearTimeout(this.stopTimer); this.stopTimer = 0; this.stopObservedAt = 0; }
 
     finish(reason, timing = {}) {
+      clearTimeout(this.intentTimer);
+      this.intentTimer = 0;
       this.cancelStopTimer();
       const ended = this.current;
       if (!ended) return;
@@ -175,6 +203,9 @@
     }
 
     publish(ui = this.uiState()) {
+      const signature = JSON.stringify([this.current?.kind, this.current?.source, ui.recordingActive, ui.voiceActive]);
+      if (signature === this.lastPublished) return;
+      this.lastPublished = signature;
       this.onState({
         recognized: true,
         active: Boolean(this.current),

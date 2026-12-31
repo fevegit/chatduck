@@ -18,7 +18,7 @@
   let tabId = "";
   let frameId = "";
   let chatState = { recognized: isChatGPT, active: false, kind: null };
-  let agentState = { ok: false, error: "Conectando…" };
+  let agentState = { ok: false, error: "Conectandoâ€¦" };
   let pendingNativeBegin = Promise.resolve();
   let currentSession = null;
   let detector = null;
@@ -29,7 +29,6 @@
   let heartbeatTimer = 0;
   let staleCheckTimer = 0;
   let lastUrl = location.href;
-  let agentStatusTimer = 0;
   let restoringPending = false;
   let lastRestoreTrace = null;
   let lastError = "";
@@ -90,7 +89,7 @@
   function addError(error) {
     const message = String(error?.message || error || "Error desconocido").replace(/[\r\n]+/g, " ").slice(0, 220);
     lastError = message;
-    const entry = `${host || "página"}: ${message}`;
+    const entry = `${host || "pÃ¡gina"}: ${message}`;
     const errors = [...(Array.isArray(GM_getValue("errors", [])) ? GM_getValue("errors", []) : []), entry].slice(-12);
     GM_setValue("errors", errors);
     saveTabData({ error: message, lastSeen: Date.now() });
@@ -124,7 +123,15 @@
     };
   }
 
-  function publishStatus() { saveTabData(currentStatus()); }
+  let lastPublishedStatus = "";
+  function publishStatus() {
+    const status = currentStatus();
+    const { lastSeen, ...meaningful } = status;
+    const signature = JSON.stringify(meaningful);
+    if (signature === lastPublishedStatus) return;
+    lastPublishedStatus = signature;
+    saveTabData(status);
+  }
 
   function beginWebSession(state, pendingActions = []) {
     if (!mediaController) return Promise.resolve(null);
@@ -412,8 +419,6 @@
     try {
       const result = await root.AudioDuckAgent.request({ command, ...values }, command === "status" ? 600 : command === "heartbeat" ? 400 : 1800);
       const roundTripMs = monotonicNow() - startedAt;
-      if (command === "status") {
-      }
       const lastControl = ["begin", "restore", "restore-all"].includes(command)
         ? { command, sessionId: values.sessionId || result.correlationId || "", roundTripMs, elapsedMs: result.durationMs ?? null, timing: result.timing || null }
         : agentState.lastControl;
@@ -433,6 +438,7 @@
     if (!settings.enabled) return null;
     const previous = getSession();
     if (sessionFresh(previous)) {
+      if (previous.ownerTabId !== tabId) return null;
       if (detectorEventId) detectorSessions.set(detectorEventId, previous.id);
       return previous;
     }
@@ -444,6 +450,7 @@
     currentSession = session;
     if (detectorEventId) detectorSessions.set(detectorEventId, session.id);
     GM_setValue("session", session);
+    syncSessionTimers(session);
     if (isChatGPT || includeNative) {
       pendingNativeBegin = nativeCommand("begin", { sessionId: session.id, settings: { ...settings } }).catch((error) => { addError(error); return null; });
     }
@@ -477,6 +484,7 @@
     };
     const restoring = { id: randomId(), sessionId: id, eventId: traceId, phase: "restore", force: !activeId, reason, updatedAt: Date.now() };
     GM_setValue("session", restoring);
+    syncSessionTimers(restoring);
     lastRestoreTrace = { ...lastRestoreTrace, broadcastCallMs: monotonicNow() - publishStarted };
     if (isChatGPT && traceId && endEvent?.detectedAt != null) watchWebRestore(traceId, endEvent.detectedAt);
     currentSession = null;
@@ -532,10 +540,6 @@
       onError: addError
     }).start();
 
-    if (isChatGPT) {
-      nativeCommand("status").catch(addError);
-      agentStatusTimer = setInterval(() => nativeCommand("status"), 5000);
-    }
   }
 
   async function renderSettingsPage() {
@@ -570,6 +574,29 @@
     });
     settingsPage.open();
     settingsPage.refreshApps().catch(addError);
+  }
+
+  function syncSessionTimers(session) {
+    const active = session?.phase === "active";
+    const owner = active && isChatGPT && session.ownerTabId === tabId;
+    if (!owner && heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = 0; }
+    if (!active && staleCheckTimer) { clearTimeout(staleCheckTimer); staleCheckTimer = 0; }
+    if (owner && !heartbeatTimer) heartbeatTimer = setInterval(() => {
+      const current = getSession();
+      if (current?.phase !== "active" || current.ownerTabId !== tabId) { syncSessionTimers(current); return; }
+      GM_setValue("session", { ...current, heartbeatAt: Date.now() });
+      nativeCommand("heartbeat", { sessionId: current.id }).catch(() => {});
+    }, 10_000);
+    if (active && !staleCheckTimer) {
+      const remaining = Math.max(1, MAX_HEARTBEAT_AGE - (Date.now() - Number(session.heartbeatAt || session.startedAt || 0)) + 1);
+      staleCheckTimer = setTimeout(() => {
+        staleCheckTimer = 0;
+        const current = getSession();
+        if (current?.phase === "active" && !sessionFresh(current))
+          restoreGlobal(current.id, "session-heartbeat-expired").catch(addError);
+        else syncSessionTimers(current);
+      }, remaining);
+    }
   }
 
   async function init() {
@@ -619,7 +646,9 @@
     registerSettingsMenu();
     publishStatus();
 
-    GM_addValueChangeListener("session", (_key, _oldValue, newValue) => {
+    GM_addValueChangeListener("session", (_key, oldValue, newValue) => {
+      syncSessionTimers(newValue);
+      if (oldValue?.phase === "active" && newValue?.phase === "active" && oldValue.id === newValue.id) return;
       applySessionState(newValue).catch(addError);
       renderSettingsPage().catch(addError);
     });
@@ -655,19 +684,11 @@
       if (saved.pendingActions?.length) tryRestorePending().catch(addError);
     }
 
-    heartbeatTimer = setInterval(() => {
-      const session = getSession();
-      if (!isChatGPT || session?.phase !== "active" || session.ownerTabId !== tabId) return;
-      const updated = { ...session, heartbeatAt: Date.now() };
-      GM_setValue("session", updated);
-      nativeCommand("heartbeat", { sessionId: session.id }).catch(() => {});
-    }, 10_000);
-    staleCheckTimer = setInterval(() => {
-      const session = getSession();
-      if (session?.phase === "active" && !sessionFresh(session)) restoreGlobal(session.id, "session-heartbeat-expired").catch(addError);
-    }, 15_000);
+    syncSessionTimers(current);
 
     window.addEventListener("pagehide", () => {
+      clearInterval(heartbeatTimer); clearTimeout(staleCheckTimer);
+      mediaObserver?.disconnect();
       saveTabData({ running: false, lastSeen: Date.now(), pendingActions: mediaController?.snapshot() || saved.pendingActions || [] });
       detector?.dispose();
       settingsPage?.dispose();

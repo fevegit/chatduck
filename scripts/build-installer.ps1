@@ -53,7 +53,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer upgrade-filter regression tests fail
 $filterTests = Get-ChildItem -LiteralPath $upgradeFilterTestsBuild -Recurse -File -Filter 'ChatDuck.InstallerUpgradeFilter.Tests.exe' |
     Where-Object { $_.FullName -match '[\\/]bin[\\/]InstallerUpgradeFilter.Tests[\\/]release[\\/]' } | Select-Object -First 1
 if (-not $filterTests) { throw 'Installer upgrade-filter regression test executable was not found.' }
-& $filterTests.FullName
+$installedProduct = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -eq 'ChatDuck Windows Agent' -and $_.WindowsInstaller -eq 1 -and $_.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$' } |
+    Select-Object -First 1 -ExpandProperty PSChildName
+if ($installedProduct) { & $filterTests.FullName $installedProduct } else { & $filterTests.FullName }
 if ($LASTEXITCODE -ne 0) { throw 'Installer upgrade-filter regression tests failed.' }
 
 $upgradeFilterDll = $upgradeFilterAssembly.FullName
@@ -93,13 +96,14 @@ $probeLog = Join-Path $work 'UpgradeFilterProbe.log'
 & $wix build (Join-Path $root 'tests\installer-upgrade-filter\Probe.wxs') -arch x64 `
     -d "UpgradeFilterDll=$upgradeFilterDll" -intermediateFolder (Join-Path $work 'upgrade-filter-probe-wix') -pdbtype none -o $probeMsi
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $probeMsi)) { throw 'Non-destructive SfxCA probe MSI build failed.' }
-$probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRADE_DETECTED={3191BE8A-141E-4A9A-B46B-8645CEE48E6C}"
+$probeProduct = if ($installedProduct) { $installedProduct } else { '{7418F7B0-E537-417D-97CC-C47AF92904B2}' }
+$probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRADE_DETECTED=$probeProduct"
 $probeProcess = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $probeArguments -Wait -PassThru
 $probeExitCode = $probeProcess.ExitCode
 $probeText = Get-Content -LiteralPath $probeLog -Raw
 $probeSucceeded = $probeExitCode -eq 1603 -and
     $probeText.Contains('SFXCA: Binding to CLR version v4.0.30319') -and
-    $probeText.Contains('ChatDuck upgrade filter: ProductCode {3191BE8A-141E-4A9A-B46B-8645CEE48E6C} is registered') -and
+    $(if ($installedProduct) { $probeText.Contains("ChatDuck upgrade filter: ProductCode $probeProduct is registered") } else { $probeText.Contains("excluded only confirmed orphan ProductCode $probeProduct") }) -and
     $probeText.Contains('ChatDuck upgrade filter: validated WIX_UPGRADE_DETECTED') -and
     $probeText.Contains('Doing action: AbortAfterFilter') -and
     -not $probeText.Contains('Doing action: InstallInitialize') -and

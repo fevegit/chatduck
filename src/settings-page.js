@@ -94,6 +94,9 @@
       this.lastState = state;
       if (!prior || Boolean(prior.sessionActive) !== Boolean(state.sessionActive)) { void this.render(); return; }
       const connected = Boolean(state.agent?.ok);
+      if (Boolean(prior.agent?.ok) === connected &&
+          Boolean(prior.agent?.autostartEnabled) === Boolean(state.agent?.autostartEnabled) &&
+          Boolean(prior.agent?.installed) === Boolean(state.agent?.installed) && !updateApps) return;
       const settings = this.getSettings();
       const status = this.shadow.querySelector("[data-agent-status]");
       if (status) status.textContent = this.t(this.agentStatusKey(state, settings));

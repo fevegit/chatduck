@@ -39,7 +39,8 @@ Check(UpgradePropertyFilter.Filter("", _ => ProductRegistration.Unknown) == "",
 
 Check(UpgradeActions.InspectCurrentUser(orphan) == ProductRegistration.Absent,
     "real Windows Installer APIs confirm the audited orphan is absent for the current user");
-Check(UpgradeActions.InspectCurrentUser(live) == ProductRegistration.Present,
-    "real Windows Installer APIs confirm the valid 2.8.8 product and metadata");
+if (args.Length > 0)
+    Check(UpgradeActions.InspectCurrentUser(args[0]) == ProductRegistration.Present,
+        "real Windows Installer APIs confirm the installed ChatDuck product and metadata");
 
 Console.WriteLine(count + " installer upgrade-filter checks passed.");

@@ -166,3 +166,41 @@ test("a new recording cancels a pending restore confirmation", async () => {
   assert.equal(f.events.stopped.length, 1);
   f.detector.dispose();
 });
+
+test("unchanged DOM observations do not publish duplicate status", () => {
+  const f = fixture(["Dictate"]);
+  f.detector.start();
+  const count = f.events.state.length;
+  f.triggerMutationOnControls();
+  f.triggerMutationOnControls();
+  assert.equal(f.events.state.length, count);
+  f.setButtons(["Stop dictation"]);
+  assert.equal(f.events.started.length, 1);
+  assert.ok(f.events.state.length > count);
+  f.detector.dispose();
+});
+
+test("unrelated button mutations skip evaluation while relevant label changes are observed", () => {
+  const f = fixture(["Dictate"]);
+  f.detector.start();
+  let label = "Share";
+  const button = { nodeType: 1, matches: () => true, closest() { return this; },
+    getAttribute: name => name === "aria-label" ? label : null, textContent: "" };
+  const mutation = { type: "attributes", target: button };
+  assert.equal(f.detector.isRelevantMutation(mutation), false);
+  label = "Stop dictation";
+  assert.equal(f.detector.isRelevantMutation(mutation), true);
+  label = "Share";
+  assert.equal(f.detector.isRelevantMutation(mutation), true);
+  f.detector.dispose();
+});
+
+test("dictation intent starts immediately and restores if recording never starts", async () => {
+  const f = fixture(["Dictate"]);
+  f.detector.start();
+  f.emitClick("Dictate");
+  assert.equal(f.events.started.length, 1);
+  await new Promise(resolve => setTimeout(resolve, 1300));
+  assert.equal(f.events.stopped[0].reason, "dictation-not-started");
+  f.detector.dispose();
+});
