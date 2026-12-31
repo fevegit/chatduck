@@ -29,8 +29,8 @@ $sourceRevision = (& git -C $root rev-parse --verify HEAD 2>$null).Trim()
 if ($LASTEXITCODE -ne 0 -or $sourceRevision -notmatch '^[0-9a-f]{40}$') { throw 'A Git commit hash is required for build metadata.' }
 
 if ($MsiOnly) {
-    if (-not (Test-Path -LiteralPath (Join-Path $publish 'ChatGPTAudioDuckingAgent.exe'))) { throw 'MSI-only build requires the verified existing 2.8.9 agent publish in out/.work.' }
-    if (-not (Test-Path -LiteralPath $outputScript)) { throw 'MSI-only build requires the existing 2.8.9 userscript in out/.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $publish 'ChatGPTAudioDuckingAgent.exe'))) { throw 'MSI-only build requires the verified existing 2.8.10 agent publish in out/.work.' }
+    if (-not (Test-Path -LiteralPath $outputScript)) { throw 'MSI-only build requires the existing 2.8.10 userscript in out/.' }
 } else {
     & (Join-Path $PSScriptRoot 'build-public.ps1') -RepositoryUrl $RepositoryUrl -Version $Version -OutputPath $outputScript
     if (-not (Test-Path -LiteralPath $outputScript)) { throw 'Userscript build failed.' }
@@ -101,6 +101,10 @@ $probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRAD
 $probeProcess = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $probeArguments -Wait -PassThru
 $probeExitCode = $probeProcess.ExitCode
 $probeText = Get-Content -LiteralPath $probeLog -Raw
+$filterActionValidated = $probeText.Contains('ChatDuck upgrade filter: validated WIX_UPGRADE_DETECTED') -and
+    $probeText.Contains('Doing action: AbortAfterFilter')
+$filterActionFailedClosed = $probeText.Contains('ChatDuck upgrade filter failed closed: An unrecognized ProductCode is absent; refusing to filter or remove it.')
+$expectedFilterOutcome = $filterActionValidated -or $filterActionFailedClosed
 $probeSucceeded = $probeExitCode -eq 1603 -and
     $probeText.Contains('SFXCA: Binding to CLR version v4.0.30319') -and
     $(if ($installedProduct) { $probeText.Contains("ChatDuck upgrade filter: ProductCode $probeProduct is registered") } else { $probeText.Contains("excluded only confirmed orphan ProductCode $probeProduct") }) -and
@@ -115,7 +119,8 @@ $probeProducts = @($probeInstaller.ProductsEx('{AC54222E-90BF-4DD9-96DF-146B9227
 if (-not $probeSucceeded -or $probeProducts.Count -ne 0) {
     throw "Real Windows Installer SfxCA probe failed or left its test ProductCode registered (exit $probeExitCode); inspect $probeLog."
 }
-$probeSummary = "Real non-destructive Windows Installer SfxCA probe passed: CLR v4.0.30319 loaded; x64 package; .NET Framework release $frameworkRelease; CustomAction.config and WixToolset.Dtf.WindowsInstaller.dll were included; filter action succeeded; intentional abort occurred before InstallInitialize; process exit 1603 captured; probe ProductCode not registered. Log: $probeLog."
+$filterOutcome = if ($filterActionValidated) { 'filter validated; intentional abort' } else { 'unknown ProductCode failed closed before installation' }
+$probeSummary = "Real non-destructive Windows Installer SfxCA probe passed: CLR v4.0.30319 loaded; x64 package; .NET Framework release $frameworkRelease; CustomAction.config and WixToolset.Dtf.WindowsInstaller.dll were included; $filterOutcome; no InstallInitialize; process exit 1603 captured; probe ProductCode not registered. Log: $probeLog."
 
 $files = @(
     Get-ChildItem -LiteralPath $publish -File | Where-Object { $_.Extension -notin @('.pdb', '.xml') } | Sort-Object Name

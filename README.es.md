@@ -2,7 +2,7 @@
   <img src="docs/images/chatduck-logo.webp" width="132" alt="Logotipo de ChatDuck">
   <h1>ChatDuck</h1>
   <p><strong>Mantén el audio bajo control mientras dictas a ChatGPT.</strong></p>
-  <p><a href="https://github.com/fevegit/chatduck/releases/latest">v2.8.9</a> · <a href="LICENSE">Licencia MIT</a> · Navegador + agente Windows opcional</p>
+  <p><a href="https://github.com/fevegit/chatduck/releases/latest">v2.8.10</a> · <a href="LICENSE">Licencia MIT</a> · Navegador + agente Windows opcional</p>
   <p><a href="README.md">English</a></p>
 </div>
 
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js"><img alt="Instalar el userscript de ChatDuck" src="docs/images/cta-install-es.svg"></a>
-  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.9/ChatDuck-Windows-Agent-2.8.9-x64.msi"><img alt="Descargar el agente opcional de Windows" src="docs/images/cta-agent-es.svg"></a>
+  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.10/ChatDuck-Windows-Agent-2.8.10-x64.msi"><img alt="Descargar el agente opcional de Windows" src="docs/images/cta-agent-es.svg"></a>
 </p>
 <p align="center">
   <a href="https://ko-fi.com/fevee"><img alt="Apoyo voluntario en Ko-fi" src="docs/images/cta-kofi-es.svg"></a>

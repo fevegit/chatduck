@@ -29,14 +29,14 @@ var tests = new (string Name, Func<Task> Run)[]
     }),
     ("installer health verification requires exact process, version, path, session, and non-elevated identity", () =>
     {
-        using var valid = System.Text.Json.JsonDocument.Parse("""{"agentVersion":"2.8.9","agentFileVersion":"2.8.9.0","agentExecutablePath":"C:\\ChatDuck\\Agent.exe","agentPid":42,"agentSessionId":7,"agentIsElevated":false}""");
-        Check(InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.9", "2.8.9.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
-        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.9", "2.8.9.0", "C:\\ChatDuck\\Agent.exe", 43, 7));
-        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.7", "2.8.9.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
-        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.9", "2.8.9.0", "C:\\Other\\Agent.exe", 42, 7));
-        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.9", "2.8.9.0", "C:\\ChatDuck\\Agent.exe", 42, 8));
-        using var elevated = System.Text.Json.JsonDocument.Parse("""{"agentVersion":"2.8.9","agentFileVersion":"2.8.9.0","agentExecutablePath":"C:\\ChatDuck\\Agent.exe","agentPid":42,"agentSessionId":7,"agentIsElevated":true}""");
-        Check(!InstallerAgentVerifier.IsExpectedAgent(elevated.RootElement, "2.8.9", "2.8.9.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
+        using var valid = System.Text.Json.JsonDocument.Parse("""{"agentVersion":"2.8.10","agentFileVersion":"2.8.10.0","agentExecutablePath":"C:\\ChatDuck\\Agent.exe","agentPid":42,"agentSessionId":7,"agentIsElevated":false}""");
+        Check(InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.10", "2.8.10.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
+        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.10", "2.8.10.0", "C:\\ChatDuck\\Agent.exe", 43, 7));
+        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.7", "2.8.10.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
+        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.10", "2.8.10.0", "C:\\Other\\Agent.exe", 42, 7));
+        Check(!InstallerAgentVerifier.IsExpectedAgent(valid.RootElement, "2.8.10", "2.8.10.0", "C:\\ChatDuck\\Agent.exe", 42, 8));
+        using var elevated = System.Text.Json.JsonDocument.Parse("""{"agentVersion":"2.8.10","agentFileVersion":"2.8.10.0","agentExecutablePath":"C:\\ChatDuck\\Agent.exe","agentPid":42,"agentSessionId":7,"agentIsElevated":true}""");
+        Check(!InstallerAgentVerifier.IsExpectedAgent(elevated.RootElement, "2.8.10", "2.8.10.0", "C:\\ChatDuck\\Agent.exe", 42, 7));
         return Task.CompletedTask;
     }),
     ("first per-user data migration preserves pairing and source while keeping newer destination data", () =>
