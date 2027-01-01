@@ -1,61 +1,85 @@
-<div align="center">
-  <img src="docs/images/chatduck-logo.webp" width="132" alt="Logotipo de ChatDuck">
-  <h1>ChatDuck</h1>
-  <p><strong>Mantén el audio bajo control mientras dictas a ChatGPT.</strong></p>
-  <p><a href="https://github.com/fevegit/chatduck/releases/latest">v2.8.10</a> · <a href="LICENSE">Licencia MIT</a> · Navegador + agente Windows opcional</p>
-  <p><a href="README.md">English</a></p>
-</div>
-
-<p align="center"><img src="docs/images/chatduck-readme-banner.webp" alt="Ilustración promocional de ChatDuck con un panel de control multimedia ilustrativo" width="100%"></p>
-<p align="center"><sub>Ilustración promocional; el panel que aparece es una maqueta, no una captura del programa.</sub></p>
-
 <p align="center">
-  <a href="https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js"><img alt="Instalar el userscript de ChatDuck" src="docs/images/cta-install-es.svg"></a>
-  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.10/ChatDuck-Windows-Agent-2.8.10-x64.msi"><img alt="Descargar el agente opcional de Windows" src="docs/images/cta-agent-es.svg"></a>
-</p>
-<p align="center">
-  <a href="https://ko-fi.com/fevee"><img alt="Apoyo voluntario en Ko-fi" src="docs/images/cta-kofi-es.svg"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/chatduck-logo-on-dark.svg">
+    <img src="docs/images/chatduck-logo-on-light.svg" width="420" alt="ChatDuck">
+  </picture>
 </p>
 
-## Qué hace
+<p align="center">Pausa o baja tu contenido multimedia mientras dictas a ChatGPT y lo restaura al terminar.</p>
 
-ChatDuck coordina la reproducción multimedia compatible con el dictado de voz de ChatGPT. El **Modo navegador** funciona por sí solo; el **Agente opcional de Windows** añade controles para aplicaciones de escritorio seleccionadas.
+<p align="center">
+  <a href="https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js"><strong>Instalar userscript</strong></a> ·
+  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.14/ChatDuck-Windows-Agent-2.8.14-x64.msi"><strong>Descargar Agente de Windows</strong></a> ·
+  <a href="https://github.com/fevegit/chatduck/releases/tag/v2.8.14">v2.8.14</a> ·
+  <a href="LICENSE">Licencia MIT</a> ·
+  <a href="README.md">English</a>
+</p>
 
-## La interfaz
+ChatDuck es un userscript de código abierto que coordina la reproducción multimedia con el dictado por voz de ChatGPT. Funciona por sí solo en el navegador. Un Agente de Windows opcional lo amplía a algunas aplicaciones de escritorio.
 
-Capturas nuevas del tema oscuro de la interfaz real del userscript 2.8.9, renderizadas en Chromium aislado ejecutando el paquete exacto de la release. La pestaña Windows usa una aplicación de demostración; la vista previa no está emparejada con ningún agente ni contiene datos personales. La ilustración promocional anterior es distinta de estas capturas del producto.
+## Funcionalidades
 
-![Ajustes generales de ChatDuck 2.8.9, tema oscuro e inglés](docs/images/chatduck-2.8.9-settings-general-dark-en.webp)
+- Pausa o atenúa audio y vídeo HTML5 en el navegador.
+- Ajusta el volumen durante el dictado.
+- Permite reglas y exclusiones por sitio web.
+- Controla sesiones multimedia seleccionadas de Windows, incluidas sesiones compatibles de Spotify y Plex, mediante el agente.
+- Restaura el estado de reproducción anterior al terminar el dictado.
 
-![Ajustes de aplicaciones Windows de ChatDuck 2.8.9, tema oscuro e inglés](docs/images/chatduck-2.8.9-settings-windows-dark-en.webp)
+## Instalación
 
-## Modo navegador
+1. Instala [Tampermonkey](https://www.tampermonkey.net/) en un navegador de escritorio.
+2. [Instala el userscript](https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js) y confirma en Tampermonkey.
+3. Abre **ChatGPT Audio Ducking → Open ChatDuck settings** desde el menú de Tampermonkey.
+4. Para aplicaciones de escritorio, instala el [Agente de Windows](https://github.com/fevegit/chatduck/releases/download/v2.8.14/ChatDuck-Windows-Agent-2.8.14-x64.msi), ejecútalo y emparéjalo desde los ajustes de ChatDuck.
 
-El userscript controla audio y vídeo HTML5 compatibles del navegador. Elige **Pausar** o **Ducking**, ajusta el volumen atenuado y configura reglas o exclusiones por sitio. Cada frame gestiona su propio documento. ChatGPT y los sitios de comunicación se excluyen del control multimedia de forma predeterminada.
+El agente requiere Windows 10 versión 1809 o posterior (x64) y .NET 10 Desktop Runtime (x64). El MSI **no está firmado**; cada release incluye sumas SHA-256. Para desinstalar cualquiera de los componentes, consulta la [guía de desinstalación](docs/UNINSTALL.md).
 
-No intercepta Web Audio ni modifica APIs de la página. No controla Shadow DOM cerrado, reproductores personalizados que no exponen medios HTML controlables ni reproducción exclusiva de Web Audio. La alternativa opcional de silenciar pestaña silencia la pestaña entera, no un elemento multimedia concreto.
+## Limitaciones
 
-## Agente opcional de Windows
+- No admite reproducción basada solo en Web Audio, shadow roots cerrados ni reproductores propios sin contenido HTML controlable.
+- ChatGPT y los sitios de comunicación quedan excluidos del control por defecto.
+- La alternativa opcional de silenciar la pestaña silencia la pestaña completa.
+- En aplicaciones de escritorio, la pausa requiere soporte de teclas multimedia y la atenuación, una sesión de audio accesible. El agente no cambia el volumen maestro de Windows.
 
-El agente añade controles por aplicación para sesiones multimedia compatibles de Windows, incluidos reproductores como Spotify y Plex. Selecciona aplicaciones detectadas o añade un ejecutable; después elige Pausar o Ducking y configura el volumen. Pausar depende de que la aplicación admita controles multimedia; Ducking requiere una sesión de audio accesible. El agente no controla funciones arbitrarias ni el volumen maestro de Windows.
+## Capturas
 
-Se ejecuta como el usuario conectado y se comunica con el userscript mediante loopback tras emparejarse. El MSI x64 requiere Windows 10 versión 1809 o posterior y **.NET 10 Desktop Runtime (x64)**. El MSI **no está firmado**. La instalación y actualización se verificaron en el equipo Windows del responsable; la compatibilidad no se ha probado exhaustivamente en otros equipos o hardware.
+<table>
+  <tr>
+    <th width="50%">General</th>
+    <th width="50%">Web</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/chatduck-2.8.14-settings-general-dark-en.webp" alt="Ajustes generales: modo de atenuación y volumen durante el dictado"></td>
+    <td><img src="docs/images/chatduck-2.8.14-settings-browser-dark-en.webp" alt="Ajustes web: control universal, exclusiones y reglas por sitio"></td>
+  </tr>
+</table>
 
-## Instalación y configuración
+<p align="center">
+  <img src="docs/images/chatduck-2.8.14-settings-windows-dark-es.webp" width="576" alt="Ajustes de Windows con el agente conectado y dos aplicaciones activadas"><br>
+  <sub>Agente de Windows conectado</sub>
+</p>
 
-1. Instala [Tampermonkey](https://www.tampermonkey.net/) en un navegador de escritorio compatible.
-2. Pulsa **Instalar userscript** y confirma el aviso de Tampermonkey.
-3. Abre **ChatGPT Audio Ducking → Open ChatDuck settings** desde Tampermonkey.
-4. Instala el agente opcional solo si necesitas controlar aplicaciones de escritorio; ejecútalo y sigue las instrucciones de emparejamiento.
+<sub>ChatDuck 2.8.14. General y Web muestran la interfaz de la versión (en inglés) con ajustes de ejemplo; la vista Windows es una captura con el agente conectado.</sub>
 
-Se conservan el nombre y el namespace originales del userscript para que Tampermonkey actualice las instalaciones existentes en el sitio. Tampermonkey guarda las preferencias; el emparejamiento y los ajustes del agente se guardan para el usuario actual de Windows.
+## Rendimiento
 
-## Privacidad, seguridad y desinstalación
+Una muestra en reposo de 14 segundos del Agente 2.8.14 en el equipo de mantenimiento:
 
-ChatDuck no incluye analítica, telemetría, cuentas ni funciones de pago. El userscript no solicita acceso al micrófono ni a la cámara. El agente opcional solo escucha en `127.0.0.1`, autentica las órdenes con HMAC tras el emparejamiento y no captura audio del micrófono. Consulta [Privacidad](docs/PRIVACY.md), [Permisos](docs/PERMISSIONS.md) y [Seguridad](docs/SECURITY.md).
+| Componente | CPU | Memoria residente | Memoria privada | GPU |
+| --- | ---: | ---: | ---: | --- |
+| Agente de Windows | 0,000 % | 51,9 MiB | 35,4 MiB | Sin contador activo de motor 3D/cómputo |
+| Userscript | Sin atribución | Sin atribución | Sin atribución | Sin atribución |
 
-Elimina **ChatGPT Audio Ducking** desde el panel de Tampermonkey. Desinstala **ChatDuck Windows Agent** por separado desde Configuración de Windows → Aplicaciones. Consulta la [guía de desinstalación](docs/UNINSTALL.md).
+No es una prueba durante reproducción o dictado, y otros equipos pueden diferir. Los contadores del navegador no separan un userscript de los procesos compartidos. Consulta las [notas de medición](docs/performance-audit-2.8.14.md) (en inglés).
 
-## Código fuente
+## Privacidad
 
-Este repositorio incluye el código, las pruebas de regresión y los pasos para reproducir la compilación. Consulta [Desarrollo](docs/DEVELOPMENT.md). Las descargas incluyen un manifiesto SHA-256. ChatDuck es gratuito y de código abierto bajo la [licencia MIT](LICENSE); las donaciones en Ko-fi son voluntarias y no desbloquean funciones.
+ChatDuck no incluye analítica, telemetría, cuentas ni servicios de control remoto. El userscript no solicita acceso al micrófono ni a la cámara. El agente se comunica por loopback, autentica las órdenes tras el emparejamiento y guarda su configuración localmente. Consulta [Privacidad](docs/PRIVACY.md), [Permisos](docs/PERMISSIONS.md) y [Seguridad](docs/SECURITY.md).
+
+## Contribuir
+
+Se agradecen los informes de errores y las pull requests. Lee la [guía de desarrollo](docs/DEVELOPMENT.md) antes de hacer cambios.
+
+## Licencia
+
+[MIT](LICENSE). Los componentes de terceros conservan sus avisos y condiciones. ChatDuck es gratuito; el [apoyo en Ko-fi](https://ko-fi.com/fevee) es voluntario y no desbloquea nada.

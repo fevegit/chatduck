@@ -1,61 +1,85 @@
-<div align="center">
-  <img src="docs/images/chatduck-logo.webp" width="132" alt="ChatDuck logo">
-  <h1>ChatDuck</h1>
-  <p><strong>Keep your audio in balance while you dictate to ChatGPT.</strong></p>
-  <p><a href="https://github.com/fevegit/chatduck/releases/latest">v2.8.10</a> · <a href="LICENSE">MIT License</a> · Browser + optional Windows Agent</p>
-  <p><a href="README.es.md">Español</a></p>
-</div>
-
-<p align="center"><img src="docs/images/chatduck-readme-banner.webp" alt="Promotional artwork showing ChatDuck and an illustrative playback-control panel" width="100%"></p>
-<p align="center"><sub>Promotional illustration; the app panel in the artwork is not a product screenshot.</sub></p>
-
 <p align="center">
-  <a href="https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js"><img alt="Install the ChatDuck userscript" src="docs/images/cta-install-en.svg"></a>
-  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.10/ChatDuck-Windows-Agent-2.8.10-x64.msi"><img alt="Download the optional Windows Agent" src="docs/images/cta-agent-en.svg"></a>
-</p>
-<p align="center">
-  <a href="https://ko-fi.com/fevee"><img alt="Voluntary Ko-fi support" src="docs/images/cta-kofi-en.svg"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/chatduck-logo-on-dark.svg">
+    <img src="docs/images/chatduck-logo-on-light.svg" width="420" alt="ChatDuck">
+  </picture>
 </p>
 
-## What it does
+<p align="center">Pause or lower your media while you dictate to ChatGPT, then restore it.</p>
 
-ChatDuck coordinates compatible media playback with ChatGPT voice dictation. **Browser Mode** works on its own; the optional **Windows Agent** adds controls for selected desktop media apps.
+<p align="center">
+  <a href="https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js"><strong>Install userscript</strong></a> ·
+  <a href="https://github.com/fevegit/chatduck/releases/download/v2.8.14/ChatDuck-Windows-Agent-2.8.14-x64.msi"><strong>Download Windows Agent</strong></a> ·
+  <a href="https://github.com/fevegit/chatduck/releases/tag/v2.8.14">v2.8.14</a> ·
+  <a href="LICENSE">MIT License</a> ·
+  <a href="README.es.md">Español</a>
+</p>
 
-## In the app
+ChatDuck is an open-source userscript that coordinates media playback with ChatGPT voice dictation. It works on its own in the browser. An optional Windows Agent extends it to selected desktop apps.
 
-Fresh dark-theme captures of the actual 2.8.9 userscript UI, rendered in isolated Chromium by executing the exact release bundle. The Windows page uses a demo app entry; the preview has no paired agent and contains no personal data. The promotional artwork above is separate from these product screenshots.
+## Features
 
-![ChatDuck 2.8.9 General settings, dark theme, English](docs/images/chatduck-2.8.9-settings-general-dark-en.webp)
+- Pause or duck HTML5 audio and video in the browser.
+- Set the volume used during dictation.
+- Add per-website overrides and exclusions.
+- Control selected Windows media sessions, including supported Spotify and Plex sessions, through the Agent.
+- Restore the previous playback state when dictation ends.
 
-![ChatDuck 2.8.9 Windows apps settings, dark theme, English](docs/images/chatduck-2.8.9-settings-windows-dark-en.webp)
+## Installation
 
-## Browser Mode
+1. Install [Tampermonkey](https://www.tampermonkey.net/) in a desktop browser.
+2. [Install the userscript](https://raw.githubusercontent.com/fevegit/chatduck/main/ChatGPT-Audio-Ducking.user.js) and confirm in Tampermonkey.
+3. Open **ChatGPT Audio Ducking → Open ChatDuck settings** from the Tampermonkey menu.
+4. For desktop apps, install the [Windows Agent](https://github.com/fevegit/chatduck/releases/download/v2.8.14/ChatDuck-Windows-Agent-2.8.14-x64.msi), launch it and pair it from ChatDuck settings.
 
-The userscript controls compatible HTML5 audio and video in the browser. Choose **Pause** or **Ducking**, set the ducked volume, and add per-site rules or exclusions. Each frame manages its own document. ChatGPT and communication sites are excluded from media control by default.
+The Agent requires Windows 10 version 1809 or later (x64) and the .NET 10 Desktop Runtime (x64). The MSI is **unsigned**; each release includes SHA-256 checksums. To remove either component, see the [uninstall guide](docs/UNINSTALL.md).
 
-It does not intercept Web Audio or patch page APIs. Closed shadow roots, custom players without controllable HTML media, and Web Audio-only playback are outside its control. The optional tab-mute fallback mutes an entire tab rather than an individual media element.
+## Limitations
 
-## Optional Windows Agent
+- Web Audio-only playback, closed shadow roots and custom players without controllable HTML media are not supported.
+- ChatGPT and communication sites are excluded from media control by default.
+- The optional tab-mute fallback mutes the whole tab.
+- In desktop apps, pausing needs media-key support and ducking needs an accessible audio session. The Agent does not change the Windows master volume.
 
-The agent adds per-app controls for compatible Windows media sessions, including desktop players such as Spotify and Plex. Select detected apps or add an executable, then choose Pause or Ducking and set its volume. Pause depends on media-key support; Ducking depends on an accessible audio session. The agent does not control arbitrary application functions or Windows master volume.
+## Screenshots
 
-It runs as the signed-in user and communicates with the userscript over loopback after pairing. The x64 MSI requires Windows 10 version 1809 or later and the **.NET 10 Desktop Runtime (x64)**. The MSI is **unsigned**. Installation and update were verified on the maintainer's Windows computer; compatibility has not been tested exhaustively across other computers or hardware.
+<table>
+  <tr>
+    <th width="50%">General</th>
+    <th width="50%">Web</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/chatduck-2.8.14-settings-general-dark-en.webp" alt="General settings: ducking mode and dictation volume"></td>
+    <td><img src="docs/images/chatduck-2.8.14-settings-browser-dark-en.webp" alt="Web settings: universal control, exclusions and overrides"></td>
+  </tr>
+</table>
 
-## Install and configure
+<p align="center">
+  <img src="docs/images/chatduck-2.8.14-settings-windows-dark-es.webp" width="576" alt="Windows settings, in Spanish, with the Agent connected and two apps enabled"><br>
+  <sub>Windows Agent connected (Spanish interface)</sub>
+</p>
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/) in a supported desktop browser.
-2. Use **Install userscript** above and confirm the prompt in Tampermonkey.
-3. Open **ChatGPT Audio Ducking → Open ChatDuck settings** from Tampermonkey.
-4. Install the optional Windows Agent only if you need desktop-app controls; launch it and follow its pairing instructions.
+<sub>ChatDuck 2.8.14. General and Web show the release interface with example settings; the Windows view is a capture of a connected Agent.</sub>
 
-The userscript keeps its original name and namespace so Tampermonkey can update existing installations in place. Preferences stay in Tampermonkey; agent pairing and settings are stored for the current Windows user.
+## Performance
 
-## Privacy, security, and removal
+One idle 14-second sample of Agent 2.8.14 on the maintainer's computer:
 
-ChatDuck has no analytics, telemetry, account, or paid features. The userscript does not request microphone or camera access. The optional agent listens on `127.0.0.1`, authenticates commands with HMAC after pairing, and does not capture microphone audio. Read [Privacy](docs/PRIVACY.md), [Permissions](docs/PERMISSIONS.md), and [Security](docs/SECURITY.md).
+| Component | CPU | Resident memory | Private memory | GPU |
+| --- | ---: | ---: | ---: | --- |
+| Windows Agent | 0.000% | 51.9 MiB | 35.4 MiB | No active 3D/compute engine counter |
+| Userscript | Not attributable | Not attributable | Not attributable | Not attributable |
 
-Remove **ChatGPT Audio Ducking** from the Tampermonkey dashboard. Uninstall **ChatDuck Windows Agent** separately from Windows Settings → Apps. See the [uninstall guide](docs/UNINSTALL.md).
+This is not a playback or dictation benchmark, and other computers may differ. Browser counters cannot separate a userscript from shared browser processes. See the [measurement notes](docs/performance-audit-2.8.14.md).
 
-## Build from source
+## Privacy
 
-Source code, regression tests, and reproducible build steps are in this repository. See [Development](docs/DEVELOPMENT.md). Release downloads include a SHA-256 manifest. ChatDuck is free and open source under the [MIT License](LICENSE); Ko-fi donations are voluntary and do not unlock features.
+ChatDuck has no analytics, telemetry, accounts or remote control service. The userscript does not request microphone or camera access. The Agent communicates over loopback, authenticates commands after pairing and stores its configuration locally. See [Privacy](docs/PRIVACY.md), [Permissions](docs/PERMISSIONS.md) and [Security](docs/SECURITY.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. Read the [development guide](docs/DEVELOPMENT.md) before making changes.
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own notices and terms. ChatDuck is free; [Ko-fi support](https://ko-fi.com/fevee) is voluntary and unlocks nothing.
