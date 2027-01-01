@@ -33,7 +33,8 @@ async function sign(message) {
 }
 
 async function waitForCalls(calls, count) {
-  for (let i = 0; calls.length < count && i < 50; i++) await new Promise((resolve) => setTimeout(resolve, 2));
+  const deadline = Date.now() + 5000;
+  while (calls.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal(calls.length, count);
 }
 
@@ -63,7 +64,7 @@ test("pairing stores a fresh token and removes the code from the address", async
 test("agent commands use signed nonces and reject unsigned responses", async () => {
   const { api, calls } = context(token);
   const pending = api.request({ command: "status" });
-  await new Promise(setImmediate);
+  await waitForCalls(calls, 1);
   const request = calls[0];
   assert.equal(request.url, "http://127.0.0.1:48731/v1/command");
   assert.ok(request.headers["X-Audio-Ducking-Nonce"]);
