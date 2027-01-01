@@ -37,6 +37,7 @@ if ($MsiOnly) {
 
     & $dotnet publish (Join-Path $root 'agent\AudioDuckingAgent.csproj') --artifacts-path (Join-Path $work 'dotnet-artifacts') `
         -c Release -r win-x64 --self-contained false -o $publish -p:PublishSingleFile=true `
+        -p:ContinuousIntegrationBuild=true "-p:PathMap=$root=/_/" `
         -p:SourceRevisionId=$sourceRevision -p:IncludeSourceRevisionInInformationalVersion=false
     if ($LASTEXITCODE -ne 0) { throw 'Framework-dependent agent publish failed.' }
     if (-not (Test-Path -LiteralPath (Join-Path $publish 'ChatGPTAudioDuckingAgent.exe'))) { throw 'Agent apphost was not published.' }
