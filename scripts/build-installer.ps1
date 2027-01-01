@@ -97,7 +97,7 @@ $probeLog = Join-Path $work 'UpgradeFilterProbe.log'
     -d "UpgradeFilterDll=$upgradeFilterDll" -intermediateFolder (Join-Path $work 'upgrade-filter-probe-wix') -pdbtype none -o $probeMsi
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $probeMsi)) { throw 'Non-destructive SfxCA probe MSI build failed.' }
 $probeProduct = if ($installedProduct) { $installedProduct } else { '{7418F7B0-E537-417D-97CC-C47AF92904B2}' }
-$probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRADE_DETECTED=$probeProduct"
+$probeArguments = "/i `"$probeMsi`" /qn /norestart /L*v `"$probeLog`" WIX_UPGRADE_DETECTED=$probeProduct CHATDUCK_PROBE_ABORT=1"
 $probeProcess = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $probeArguments -Wait -PassThru
 $probeExitCode = $probeProcess.ExitCode
 $probeText = Get-Content -LiteralPath $probeLog -Raw

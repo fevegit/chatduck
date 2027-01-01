@@ -11,13 +11,14 @@
     <MajorUpgrade DowngradeErrorMessage="The diagnostic package cannot be downgraded." />
     <MediaTemplate EmbedCab="yes" />
     <Property Id="WIX_UPGRADE_DETECTED" Secure="yes" />
+    <Property Id="CHATDUCK_PROBE_ABORT" Secure="yes" />
     <Binary Id="UpgradeRegistrationFilter" SourceFile="$(var.UpgradeFilterDll)" />
     <CustomAction Id="FilterDetectedUpgradeProducts" BinaryRef="UpgradeRegistrationFilter"
                   DllEntry="FilterDetectedUpgradeProducts" Execute="immediate" Return="check" />
     <CustomAction Id="AbortAfterFilter" Error="Intentional non-destructive probe stop after the ChatDuck upgrade-filter action." />
     <InstallExecuteSequence>
       <Custom Action="FilterDetectedUpgradeProducts" After="FindRelatedProducts" Condition="WIX_UPGRADE_DETECTED" />
-      <Custom Action="AbortAfterFilter" After="FilterDetectedUpgradeProducts" Condition="WIX_UPGRADE_DETECTED" />
+      <Custom Action="AbortAfterFilter" After="FilterDetectedUpgradeProducts" Condition="CHATDUCK_PROBE_ABORT" />
     </InstallExecuteSequence>
   </Package>
 </Wix>
