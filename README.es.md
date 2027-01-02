@@ -78,7 +78,11 @@ ChatDuck no incluye analítica, telemetría, cuentas ni servicios de control rem
 
 ## Contribuir
 
-Se agradecen los informes de errores y las pull requests. Lee la [guía de desarrollo](docs/DEVELOPMENT.md) antes de hacer cambios.
+Este es un proyecto personal desarrollado con ayuda de IA principalmente para mi propio uso y compartido públicamente para que otras personas también puedan aprovecharlo. Trabajo de forma independiente en varios proyectos, con tiempo y recursos de IA limitados. Mi prioridad es que el software sea útil y funcional, aunque algunos detalles puedan quedar sin pulir. No se garantizan actualizaciones periódicas, soporte dedicado ni mantenimiento continuo.
+
+Si encuentras un error, tienes una idea para una funcionalidad útil o haces alguna mejora para tu propio uso, puedes compartirla mediante una issue o una pull request para que otras personas también se beneficien. Las contribuciones son totalmente voluntarias y siempre bienvenidas. Las revisaré cuando me sea posible antes de fusionarlas.
+
+Lee la [guía de desarrollo](docs/DEVELOPMENT.md) antes de hacer cambios.
 
 ## Licencia
 
