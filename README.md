@@ -78,7 +78,11 @@ ChatDuck has no analytics, telemetry, accounts or remote control service. The us
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Read the [development guide](docs/DEVELOPMENT.md) before making changes.
+This is a personal, AI-assisted project developed primarily for my own use and shared publicly so others can benefit from it. I work on multiple projects independently, with limited time and AI resources. My focus is on making the software useful and functional; some details may remain unpolished. Regular updates, dedicated support and continuous maintenance are not guaranteed.
+
+If you find a bug, have an idea for a useful feature, or make an improvement for your own use, feel free to share it through an issue or a pull request so others can benefit from it too. Contributions are entirely optional and always welcome. I'll review them whenever possible before merging.
+
+Read the [development guide](docs/DEVELOPMENT.md) before making changes.
 
 ## License
 
